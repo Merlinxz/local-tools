@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowUp, Download, LoaderCircle, X } from 'lucide-react'
-import { PDFDocument, type PDFImage } from 'pdf-lib'
+import { PDFDocument } from 'pdf-lib'
 import { useState } from 'react'
 import { Button, ErrorText, FileDrop, Input, Label, Panel, Select } from '@/components/ui'
-import { canvasToBlob, displayableImage, downloadBlob, formatBytes, IMAGE_ACCEPT, isHeifBytes, loadImage } from '@/lib/files'
+import { displayableImage, downloadBlob, formatBytes, IMAGE_ACCEPT } from '@/lib/files'
 import { useToolEvent } from '../useToolEvent'
-import { jpegOrientation } from './orientation'
+import { prepare } from './prepare'
 import { useObjectUrls } from './useObjectUrls'
 
 type PageSize = 'fit' | 'a4' | 'letter'
@@ -29,38 +29,6 @@ interface Result {
   pages: number
 }
 
-async function canvasBytes(file: File, type: 'image/png' | 'image/jpeg'): Promise<Uint8Array> {
-  const img = await loadImage(file)
-  const canvas = document.createElement('canvas')
-  canvas.width = img.naturalWidth
-  canvas.height = img.naturalHeight
-  const ctx = canvas.getContext('2d')!
-  if (type === 'image/jpeg') {
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-  }
-  ctx.drawImage(img, 0, 0)
-  const blob = await canvasToBlob(canvas, type, type === 'image/jpeg' ? 0.92 : undefined)
-  canvas.width = 0
-  canvas.height = 0
-  return new Uint8Array(await blob.arrayBuffer())
-}
-
-async function embed(pdf: PDFDocument, file: File): Promise<PDFImage> {
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8
-  const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
-  if (isJpeg) {
-    // Rotated phone photos carry an EXIF orientation that PDF viewers ignore: bake it in via canvas.
-    if (jpegOrientation(bytes) > 1) return pdf.embedJpg(await canvasBytes(file, 'image/jpeg'))
-    return pdf.embedJpg(bytes)
-  }
-  if (isPng) return pdf.embedPng(bytes)
-  // iPhone HEIC photos: decode locally, embed as JPEG (PNG would make the PDF huge).
-  if (isHeifBytes(bytes)) return pdf.embedJpg(await canvasBytes(file, 'image/jpeg'))
-  return pdf.embedPng(await canvasBytes(file, 'image/png'))
-}
-
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 export default function ImagesToPdf() {
@@ -71,6 +39,7 @@ export default function ImagesToPdf() {
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(0)
   const trackUse = useToolEvent()
   const { create, revoke } = useObjectUrls()
 
@@ -88,6 +57,8 @@ export default function ImagesToPdf() {
       }
     }
     setItems((prev) => [...prev, ...added])
+    // Convert in the background so "Create PDF" has less left to do. Errors are reported on create.
+    added.forEach((item) => prepare(item.file).catch(() => {}))
   }
 
   const change = (next: Item[]) => {
@@ -121,9 +92,11 @@ export default function ImagesToPdf() {
     setError('')
     try {
       const pdf = await PDFDocument.create()
-      for (const item of items) {
+      for (const [index, item] of items.entries()) {
+        setDone(index)
         await tick()
-        const image = await embed(pdf, item.file)
+        const { type, bytes: data } = await prepare(item.file)
+        const image = type === 'jpg' ? await pdf.embedJpg(data) : await pdf.embedPng(data)
         const iw = image.width
         const ih = image.height
 
@@ -163,7 +136,7 @@ export default function ImagesToPdf() {
         accept={IMAGE_ACCEPT}
         multiple
         onFiles={addFiles}
-        hint="JPEG and PNG are embedded as-is; HEIC (iPhone), WebP and others are converted"
+        hint="JPEG, PNG, WebP, HEIC (iPhone). Photos are stored as JPEG to keep the PDF small."
       />
       <ErrorText>{error}</ErrorText>
 
@@ -232,7 +205,7 @@ export default function ImagesToPdf() {
                 </Button>
                 <Button variant="primary" size="sm" onClick={buildPdf} disabled={busy}>
                   {busy && <LoaderCircle className="animate-spin" />}
-                  Create PDF
+                  {busy ? `Processing ${done + 1} of ${items.length}` : 'Create PDF'}
                 </Button>
               </>
             }
