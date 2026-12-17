@@ -104,6 +104,22 @@ All image tools go through `src/lib/files.ts`:
 
 Browsers cannot encode HEIC, so tools that "keep the original format" write HEIC input as JPEG.
 
+## Web Workers
+
+`regex-tester` runs the user's pattern in `worker.ts` (via `useRegex.ts`) and terminates it after 2 s, so
+catastrophic backtracking cannot freeze the page. Create workers with
+`new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })` so Vite bundles them.
+
+`images-to-pdf` encodes pictures in `worker.ts`: canvas encoding on the page waits for the browser to be idle, which
+added seconds while something was animating. Other image tools still use `canvasToBlob` on the page.
+
+## End-to-end check
+
+`npm run check` (`scripts/check/`) builds into a temp folder with analytics off, serves it, and drives an installed
+Chrome or Edge over the DevTools protocol, without extra npm dependencies (`CHROME_PATH` overrides the browser).
+`tools.mjs` holds one check per tool, `page.mjs` the helpers, `browser.mjs` the protocol client. Test pictures are
+drawn in the page; `fixtures/` has a tiny generated HEIC and a JPEG with made-up GPS data.
+
 ## Build output
 
 - Main bundle: ~357 KB (~113 KB gzipped). Each tool is its own chunk.
