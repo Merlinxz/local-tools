@@ -1,7 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ErrorText, Input, Label, Panel, TextArea } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useToolEvent } from '../useToolEvent'
+import { MAX_MATCHES, type MatchInfo } from './run'
+import { useRegex } from './useRegex'
 
 const FLAGS = [
   { flag: 'g', label: 'global' },
@@ -11,45 +13,6 @@ const FLAGS = [
   { flag: 'u', label: 'unicode' },
   { flag: 'y', label: 'sticky' },
 ] as const
-
-const MAX_MATCHES = 2000
-
-interface MatchInfo {
-  index: number
-  text: string
-  groups: Array<string | undefined>
-  named: Array<[string, string | undefined]>
-}
-
-function runRegex(pattern: string, flags: string, text: string): { matches: MatchInfo[]; truncated: boolean } {
-  const re = new RegExp(pattern, flags)
-  const repeat = flags.includes('g') || flags.includes('y')
-  const matches: MatchInfo[] = []
-  let truncated = false
-
-  while (true) {
-    const m = re.exec(text)
-    if (!m) break
-    matches.push({
-      index: m.index,
-      text: m[0],
-      groups: m.slice(1),
-      named: m.groups ? Object.entries(m.groups) : [],
-    })
-    if (!repeat) break
-    if (matches.length >= MAX_MATCHES) {
-      truncated = true
-      break
-    }
-    // Zero-length match: step forward so the loop can never get stuck.
-    if (m[0] === '') {
-      const cp = flags.includes('u') ? text.codePointAt(re.lastIndex) : undefined
-      re.lastIndex += cp !== undefined && cp > 0xffff ? 2 : 1
-      if (re.lastIndex > text.length) break
-    }
-  }
-  return { matches, truncated }
-}
 
 function Highlighted({ text, matches }: { text: string; matches: MatchInfo[] }) {
   const nodes: ReactNode[] = []
@@ -88,14 +51,7 @@ export default function RegexTester() {
   const [text, setText] = useState('')
   const trackUse = useToolEvent()
 
-  const result = useMemo(() => {
-    if (!pattern) return { matches: [] as MatchInfo[], truncated: false, error: '' }
-    try {
-      return { ...runRegex(pattern, flags, text), error: '' }
-    } catch (e) {
-      return { matches: [] as MatchInfo[], truncated: false, error: (e as Error).message }
-    }
-  }, [pattern, flags, text])
+  const result = useRegex(pattern, flags, text)
 
   const toggleFlag = (f: string) => {
     setFlags((prev) => (prev.includes(f) ? prev.replace(f, '') : prev + f))
@@ -165,7 +121,7 @@ export default function RegexTester() {
         </Panel>
         <Panel title="Highlighted matches">
           {text ? (
-            <Highlighted text={text} matches={result.matches} />
+            <Highlighted text={result.input} matches={result.matches} />
           ) : (
             <p className="text-muted text-sm">Matches are highlighted here.</p>
           )}
