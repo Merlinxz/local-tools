@@ -66,8 +66,9 @@ export default function ImageToBase64() {
     setBusy(true)
     try {
       let dataUri = await readDataUri(file)
-      // Windows often reports no MIME type for .heic files: label the data URI correctly.
-      if (heic && !file.type) dataUri = dataUri.replace(/^data:[^;,]*/, 'data:image/heic')
+      // Windows and some browsers report no MIME type, or application/octet-stream, for .heic files.
+      const type = heic && !file.type.startsWith('image/') ? 'image/heic' : file.type
+      if (type !== file.type) dataUri = dataUri.replace(/^data:[^;,]*/, `data:${type}`)
       let width = 0
       let height = 0
       try {
@@ -79,7 +80,6 @@ export default function ImageToBase64() {
       }
       const url = create(await displayableImage(file))
       revoke(loaded?.url)
-      const type = file.type || (heic ? 'image/heic' : '')
       setLoaded({ name: file.name, type, size: file.size, url, width, height, dataUri, heic })
       trackUse('encode', { format: type.replace('image/', '').replace(/[^a-z0-9]/g, '') })
     } catch (e) {
