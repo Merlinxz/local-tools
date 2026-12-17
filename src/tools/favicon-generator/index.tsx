@@ -1,5 +1,5 @@
 import { Download, LoaderCircle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, CopyButton, ErrorText, FileDrop, Input, Label, Panel, Segmented, Select } from '@/components/ui'
 import { canvasToBlob, downloadBlob, formatBytes, IMAGE_ACCEPT, loadImage } from '@/lib/files'
 import { useToolEvent } from '../useToolEvent'
@@ -132,10 +132,12 @@ export default function FaviconGenerator() {
   const { create, revoke } = useObjectUrls()
   const current = useRef<Output[]>([])
 
-  const options = useDebouncedValue<Options>(
-    { source, image, fit, text, background, foreground, radius },
-    150,
+  // Memoized: a new object every render would restart the debounce forever and cancel generation.
+  const latest = useMemo<Options>(
+    () => ({ source, image, fit, text, background, foreground, radius }),
+    [source, image, fit, text, background, foreground, radius],
   )
+  const options = useDebouncedValue(latest, 150)
 
   useEffect(() => {
     if (options.source === 'image' && !options.image) return

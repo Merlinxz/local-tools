@@ -35,6 +35,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build to dist/
 npm run lint       # oxlint, zero warnings
+npm run check      # drives every tool in headless Chrome/Edge and verifies the output
 ```
 
 Analytics is off unless configured. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

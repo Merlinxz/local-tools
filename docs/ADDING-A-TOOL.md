@@ -99,7 +99,17 @@ npm run dev    # open http://localhost:5173/tools/<slug> and use it, light + dar
 npm run build  # when no other agent is building
 ```
 
-Then add a row to [TOOLS.md](TOOLS.md).
+Then add a check to `scripts/check/tools.mjs`, keyed by the slug (the run fails for a tool without one):
+
+```js
+async 'my-tool'(page) {
+  await page.fill('[aria-label="Input"]', 'abc')
+  await page.waitValue('[aria-label="Output"]', (value, expected) => value === expected, 'ABC')
+},
+```
+
+Run `npm run check -- my-tool`. Helpers (`upload`, `click`, `downloads`, `picture`, ...) are in
+`scripts/check/page.mjs`. Finally add a row to [TOOLS.md](TOOLS.md).
 
 ## Checklist
 
@@ -109,4 +119,5 @@ Then add a row to [TOOLS.md](TOOLS.md).
 - [ ] Inputs have labels; errors use `ErrorText`
 - [ ] Object URLs revoked; slow work shows a busy state
 - [ ] Build passes, lint has zero warnings
+- [ ] Check added to scripts/check/tools.mjs and `npm run check` passes
 - [ ] Added to docs/TOOLS.md

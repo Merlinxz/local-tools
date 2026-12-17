@@ -30,9 +30,14 @@ function normalizeLine(line: string, ignoreCase: boolean, ignoreWs: boolean): st
 
 /** Line diff; case/whitespace-insensitive variants compare normalized lines via diffArrays. */
 function diffLinesLoose(a: string, b: string, ignoreCase: boolean, ignoreWs: boolean): Part[] {
-  if (!ignoreCase && !ignoreWs) return diffLines(a, b)
+  // End both texts with a newline, or the last line looks "changed" whenever lines are added after it.
+  const withEol = (s: string) => (s && !s.endsWith('\n') ? s + '\n' : s)
+  const left = withEol(a)
+  const right = withEol(b)
+  if (!ignoreCase && !ignoreWs) return diffLines(left, right)
+  const split = (s: string) => (s ? s.slice(0, -1).split('\n') : [])
   const same = (x: string, y: string) => normalizeLine(x, ignoreCase, ignoreWs) === normalizeLine(y, ignoreCase, ignoreWs)
-  return diffArrays(a.split('\n'), b.split('\n'), { comparator: same }).map((p) => ({
+  return diffArrays(split(left), split(right), { comparator: same }).map((p) => ({
     value: p.value.map((line) => line + '\n').join(''),
     added: p.added,
     removed: p.removed,
