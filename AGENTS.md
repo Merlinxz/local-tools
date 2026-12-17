@@ -64,6 +64,9 @@ Tools are auto-discovered from `src/tools/<slug>/`. There is no registry to edit
 
 - `npm run build` passes (typecheck + production build).
 - `npm run lint` reports **zero** warnings.
+- `npm run check` passes: it drives every tool with real input in headless Chrome or Edge and verifies the
+  output, console errors, outbound requests, idle re-rendering and phone-width layout. A new tool needs a check in
+  `scripts/check/tools.mjs`; a changed behaviour needs its check updated.
 - Open the tool in a browser (`npm run dev`) and use it at least once with real input, in light and dark mode.
   State plainly in your report what you tested and what you did not.
 - Revoke object URLs you create (see `useObjectUrls` in the image tools). Show a busy state for slow work.
@@ -87,3 +90,4 @@ Tools are auto-discovered from `src/tools/<slug>/`. There is no registry to edit
 | `npm run build` | Typecheck + production build to `dist/` |
 | `npm run lint` | oxlint, must stay at zero warnings |
 | `npm run preview` | Serve the production build locally |
+| `npm run check` | End-to-end check of every tool; `npm run check -- pdf` runs matching tools only |
