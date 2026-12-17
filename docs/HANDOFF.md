@@ -65,7 +65,8 @@ Not verified:
    browsers may ask permission. A zip library (for example `fflate`) would fix it. Needs owner approval (new dep).
 3. Vite prints a chunk-size warning for the `heic-to` chunk. Expected; it is lazy-loaded.
 4. No unit tests (only `npm run check`). Logic helpers (EXIF parser, range parser, UUID v7, color math, password
-   generator) are good candidates for Vitest. No CI runs the check yet.
+   generator) are good candidates for Vitest. CI
+   (`.github/workflows/ci.yml`) runs lint, build and the check on every pull request and on `main`.
 5. No `LICENSE` file yet. The owner has not chosen a license.
 
 ## Next steps (suggested order)
@@ -73,7 +74,7 @@ Not verified:
 1. Deploy (see [DEPLOYMENT.md](DEPLOYMENT.md)): pick a host, add its SPA fallback file, set the Umami env vars.
 2. Test on Safari (macOS and iOS), Firefox and a real phone, with a real iPhone photo.
 3. Fix tech debt item 1.
-4. Run `npm run check` in CI (GitHub Actions); add Vitest for the pure helpers.
+4. Add Vitest for the pure helpers.
 5. SEO: per-tool `<title>` exists; add meta descriptions per tool, `sitemap.xml`, `robots.txt`, Open Graph image.
 6. Offline / PWA: the site is static, so a service worker could make every tool work fully offline.
 7. More tools: see the ideas list in [TOOLS.md](TOOLS.md).

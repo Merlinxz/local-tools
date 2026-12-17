@@ -91,3 +91,5 @@ Tools are auto-discovered from `src/tools/<slug>/`. There is no registry to edit
 | `npm run lint` | oxlint, must stay at zero warnings |
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | End-to-end check of every tool; `npm run check -- pdf` runs matching tools only |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, build and check on every pull request and on `main`.
